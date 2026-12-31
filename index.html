@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e9efeb">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<link rel="icon" href="data:,">
+<title>نمای سه‌بعدی</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:radial-gradient(ellipse at 42% 42%,#fbfaf3,#e0e9e9);font:1rem/2 -apple-system,Tahoma,Arial,sans-serif;color:#21423a;text-align:center;padding:1.6rem}
+main{width:min(26rem,100%)}svg{color:#185e53;width:96px}h1{font-size:1.4rem;margin:.5rem 0}p{margin:0;color:#415f56}button{background:#145b55;border:0;color:white;font:inherit;border-radius:1rem;margin-top:1rem;padding:.45rem 1.5rem;cursor:pointer}
+</style>
+</head>
+<body>
+<main aria-live="polite">
+<svg aria-hidden="true" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><path d="M12 28 48 9l36 19v41L48 88 12 69z" fill="#e1ede7"/><path d="m12 28 36 20 36-20M48 48v40M29 19l37 19"/><g stroke="#977039" fill="#fffdf8"><rect x="53" y="52" width="32" height="25" rx="6"/><path fill="none" d="M59 52v-6a10 10 0 0 1 20 0v6M69 62v6"/></g></svg>
+<h1 id="gateTitle">در حال باز کردن مدل…</h1>
+<p id="gateText"></p><noscript>برای نمایش مدل جاوااسکریپت مرورگر را فعال کن.</noscript>
+<button hidden id="again" onclick="location.reload()">تلاش دوباره</button>
+</main>
+<script>
+(async()=>{
+ const $=id=>document.getElementById(id);
+ function info(title,desc,retry=false){$('gateTitle').textContent=title;$('gateText').textContent=desc;$('again').hidden=!retry}
+ const token=location.hash.slice(1);
+ if(!/^[A-Za-z0-9_-]{43}$/.test(token)){
+   return info('مدل خصوصی است','لینک کامل را همراه بخش بعد از علامت # باز کن یا کد QR را دوباره اسکن کن.')
+ }
+ if(!globalThis.crypto?.subtle)return info('مرورگر سازگار نیست','لینک را در سافاری یا کروم به‌روز، روی اتصال امن باز کن.');
+ let data;
+ try{
+  const result=await fetch('./model.bin',{cache:'no-cache',credentials:'omit'});
+  if(!result.ok)throw Error();
+  data=new Uint8Array(await result.arrayBuffer());
+ }catch{return info('مدل دانلود نشد','ارتباط اینترنت را بررسی کن و دوباره تلاش کن.',true)}
+ let content;
+ try{
+  const bytes=Uint8Array.from(atob(token.replaceAll('-','+').replaceAll('_','/')+'='),c=>c.charCodeAt(0));
+  const key=await crypto.subtle.importKey('raw',bytes,{name:'AES-GCM'},false,['decrypt']);
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12)},key,data.subarray(12));
+  content=new TextDecoder().decode(plain);
+ }catch{return info('مدل باز نشد','از لینک کامل و به‌روز استفاده کن یا کد QR را دوباره اسکن کن.',true)}
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{});
+ document.open(); document.write(content); document.close();
+})()
+</script>
+</body></html>
