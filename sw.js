@@ -15,10 +15,12 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url);
  if(u.origin!==home.origin||e.request.method!=='GET')return;
- const k=u.pathname===home.pathname||u.pathname===home.pathname+'index.html'?home.href:u.pathname===home.pathname+'model.bin'?asset:null;
+ const packet=u.pathname.startsWith(home.pathname)&&/^D(0[1-9]|10)-v1\.bin$/.test(u.pathname.slice(home.pathname.length));
+ const k=packet?u.origin+u.pathname:u.pathname===home.pathname||u.pathname===home.pathname+'index.html'?home.href:u.pathname===home.pathname+'model.bin'?asset:null;
  if(!k)return;
  e.respondWith((async()=>{
    const store=await caches.open(cacheName),saved=await store.match(k);
+   if(packet&&saved)return saved;
    try{
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),saved?4500:30000);
     const r=await fetch(k,{cache:'no-cache',credentials:'omit',signal:controller.signal}).finally(()=>clearTimeout(timer));
